@@ -1,0 +1,22 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844}});
+p.setDefaultTimeout(4000);const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.addInitScript(()=>{const mk=(n,a,b,o={})=>JSON.stringify({name:n,cuisine:'Italian',city:'Testville',area:'Old Town',price:2,priceText:'about 30 each',meals:['dinner'],drinks:['wine','beer'],summary:'Test <img src=x onerror=alert(1)> praise.',phone:'+1 555 0100',email:'hi@example.com',reserve:'https://example.com/book',ratings:[{source:'Google',score:a,outOf:5,count:1200,url:'https://example.com'},{source:'Critic',score:b,outOf:10,url:'javascript:alert(1)'}],michelin:{stars:1,distinction:''},delivery:{status:'yes',services:[{name:'X',url:'https://example.com'}]},offers:[{text:'2 for 1'}],posts:[{title:'Blog',url:'https://example.com/b'}],...o});
+const docs={};let cb;const fire=()=>cb({docs:Object.entries(docs).map(([id,v])=>({id,data:()=>v})),metadata:{fromCache:false}});
+const s=async(q,o)=>{window.lastQ=q;if(!o.webSearch){return{text:'Great pasta.'}}const t='Searching...\n'+(q.includes('this one')?mk('Alpha',4.6,9,{email:'new@example.com'}):mk('Alpha',4.6,7)+'\n'+mk('Beta Trattoria',3.9,8,{price:4,michelin:{stars:null},delivery:{status:'no'},offers:[],area:'Harbour'})+'\n'+mk('Gamma',4.2,8.8));o.onText?.({text:t.slice(0,900)});await new Promise(r=>setTimeout(r,50));return{text:t}};s.limits=async()=>({webSearch:{maxSearches:5}});
+window.docs=docs;window.claude={use:async n=>({sample:s,user:{id:async()=>'u1'},db:{collection:()=>({onSnapshot:c=>{cb=c;setTimeout(fire,20)},doc:k=>({set:async v=>{docs[k]=v;fire()}})})}})[n]||null}});
+const os=require('os'),path=require('path'),fs=require('fs');const D=fs.mkdtempSync(path.join(os.tmpdir(),'tablefinder-'))+path.sep;
+await p.goto(require('url').pathToFileURL(path.join(__dirname,'..','index.html')).href);await p.waitForTimeout(500);await p.screenshot({path:D+'1.png'});
+await p.fill('#region','Testville');await p.click('#search');await p.waitForTimeout(400);
+console.log('cards',await p.locator('article').count(),'stat hidden',await p.locator('#stat').isHidden());
+await p.locator('article').first().scrollIntoViewIfNeeded();await p.screenshot({path:D+'2.png'});
+await p.click('article >> nth=0 >> [data-act=been]');await p.click('article >> nth=1 >> [data-act=save]');
+await p.check('#hideBeen');console.log('hide been',await p.locator('article').count());await p.uncheck('#hideBeen');
+await p.evaluate(()=>{fd.open=true});await p.selectOption('#fDel','no');console.log('no delivery',await p.locator('article').count());await p.click('#clear');
+await p.click('article >> nth=0 >> [data-act=cmp]');await p.click('article >> nth=1 >> [data-act=cmp]');await p.click('[data-act=cmpopen]');await p.screenshot({path:D+'3.png'});await p.click('[data-act=close]');
+await p.click('article h3 button >> nth=0');await p.click('[data-act=look]');await p.waitForTimeout(300);await p.screenshot({path:D+'4.png'});
+await p.fill('#note','Loved it');await p.click('[data-act=review]');await p.waitForTimeout(100);console.log('notes',await p.inputValue('#rNotes'));
+await p.click('#rGo');await p.waitForTimeout(100);await p.click('#rSave');console.log('draft',await p.inputValue('#rOut'),await p.evaluate(()=>Object.values(docs).map(d=>[d.r.name,d.saved,d.been,d.notes,d.draft,d.r.email])));
+await p.screenshot({path:D+'5.png'});await p.click('[data-tab=saved]');console.log('saved',await p.locator('article').count());
+await p.reload();await p.waitForTimeout(300);await p.click('[data-tab=find]');console.log('after reload',await p.locator('article').count(),'sideways',await p.evaluate(()=>document.documentElement.scrollWidth),'img',await p.locator('article img').count());
+await p.emulateMedia({colorScheme:'dark'});await p.setViewportSize({width:1000,height:800});await p.screenshot({path:D+'6.png',fullPage:true});
+console.log('errs',errs,'screenshots',D);await b.close();if(errs.length)process.exitCode=1})()

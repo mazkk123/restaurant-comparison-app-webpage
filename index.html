@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Table finder</title>
+<meta name="claude:search" content="A restaurant finder and comparison app for a phone. Type a region and cuisine, and Claude searches the web for ratings, Michelin stars, prices, drinks, delivery, offers, booking links and contacts. Compare lowest and highest ratings, save places, mark ones you have been to and draft reviews. Red gingham tablecloth look. Also: restaurant search, dining guide, food app.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1c110f);--ink:light-dark(#231411,#fbeeea);--mut:light-dark(#6d5550,#c9aea8);--line:light-dark(#ead9d5,#47302b);--red:light-dark(#c9281b,#ff7d69);--on:light-dark(#fff,#2a0b06);--butter:light-dark(#ffe59c,#574317);--panel:light-dark(#fff,#291a17);--soft:light-dark(#fdf0ed,#38231f);--check:light-dark(#d8392b,#8d2118);--cloth:light-dark(#fff,#2b1613)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:150px}
+h1,h2,h3{font-family:Gabarito,Figtree,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,7vw,48px);font-weight:800}h2{font-size:26px}h3{font-size:22px}
+p{margin:0}a{color:var(--red)}.mut{color:var(--mut)}small,.sm{font-size:14px}
+claude-header{display:flex;align-items:center;gap:8px;height:36px;margin:6px 16px}
+claude-header b{font:800 18px Gabarito,sans-serif;margin-right:auto}
+.cloth{position:relative;overflow:hidden;padding:26px 16px 30px;background-color:var(--cloth);background-image:linear-gradient(90deg,color-mix(in srgb,var(--check) 50%,transparent) 50%,transparent 50%),linear-gradient(color-mix(in srgb,var(--check) 50%,transparent) 50%,transparent 50%);background-size:52px 52px}
+.cloth>svg{position:absolute;right:max(-90px,calc(50% - 600px));top:-46px;width:330px;height:auto}
+.wrap{max-width:1080px;margin:auto}
+.menu{position:relative;max-width:560px;background:var(--panel);padding:22px 20px;border-radius:6px;box-shadow:0 10px 0 -2px #0003;display:grid;gap:14px}
+@media(max-width:760px){.cloth{padding-top:120px}.menu{max-width:none}.cloth>svg{top:-150px;right:-40px}}
+label{display:grid;gap:4px;font-weight:600;font-size:14px}
+input:not([type=checkbox]),select,textarea{font:16px Figtree,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;min-height:46px;padding:9px 11px;width:100%}
+textarea{min-height:110px;resize:vertical}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button,.btn{font:600 15px Figtree,system-ui,sans-serif;color:var(--ink);background:var(--soft);border:0;border-radius:8px;min-height:44px;padding:9px 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;text-align:center}
+button:disabled{opacity:.55;cursor:default}
+.go{background:var(--red);color:var(--on)}
+[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grow{flex:1 1 160px}
+fieldset{border:0;padding:0;margin:0}legend{font-weight:600;font-size:14px;padding:0;margin-bottom:6px}
+main{padding:22px 16px}
+.head{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin-bottom:14px}
+.tools{display:grid;gap:10px;margin-bottom:16px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;padding-top:12px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+summary::before{content:"+";font-size:22px;margin-right:8px}details[open]>summary::before{content:"–"}
+.ck{display:flex;align-items:center;gap:8px;min-height:44px}.ck input{width:22px;height:22px;accent-color:var(--red)}
+#list{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+article{background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:11px;align-content:start}
+.top{display:flex;gap:12px;justify-content:space-between;align-items:start}
+.top h3 button{all:unset;cursor:pointer;font:inherit;overflow-wrap:anywhere}.top h3 button:focus-visible{outline:3px solid var(--red)}
+.score{flex:none;width:58px;height:58px;border-radius:50%;background:var(--red);color:var(--on);display:grid;place-content:center;text-align:center;font:800 23px/1 Gabarito,sans-serif}.score.none{background:var(--soft);color:var(--mut);font-size:14px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{background:var(--soft);border-radius:5px;padding:3px 8px;font-size:14px}.tags .m{background:var(--butter);font-weight:700}
+.scale{position:relative;height:30px;margin:0 6px}
+.scale::before{content:"";position:absolute;left:0;right:0;top:9px;height:4px;border-radius:2px;background:var(--line)}
+.scale i{position:absolute;top:9px;height:4px;background:var(--red)}
+.scale b{position:absolute;top:4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--red);border:2px solid var(--panel)}
+.scale em{position:absolute;top:17px;font:13px Figtree,sans-serif;color:var(--mut);transform:translateX(-50%)}
+.ends{display:flex;justify-content:space-between;gap:12px;font-size:14px}.ends span:last-child{text-align:right}
+.acts{display:flex;flex-wrap:wrap;gap:8px}.acts>*{flex:1 1 auto}
+.empty{grid-column:1/-1;background:var(--soft);border-radius:10px;padding:28px 20px;display:grid;gap:10px;justify-items:start}
+.sum{background:var(--butter);border-radius:10px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:4px 28px;margin-bottom:16px}
+#stat{background:var(--soft);border-radius:10px;padding:12px 14px;margin-bottom:16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--panel);border-top:1.5px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));gap:4px}
+nav button{background:none;padding:6px 2px;min-height:48px}nav [aria-current=page]{background:var(--red);color:var(--on)}
+#cmpbar{position:fixed;left:16px;right:16px;bottom:76px;z-index:5;max-width:520px;margin:auto;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 8px 8px 16px;display:flex;gap:8px;align-items:center}#cmpbar span{flex:1}
+#toast{position:fixed;left:16px;right:16px;bottom:140px;z-index:50;max-width:440px;margin:auto;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:10px;text-align:center}
+dialog{width:min(720px,100%);max-width:100%;max-height:100%;height:100%;margin:0 auto;border:0;padding:0 16px 40px;background:var(--bg);color:var(--ink);overflow-x:clip}
+dialog::backdrop{background:#1c110fb0}
+.bar{position:sticky;top:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;z-index:2;font-weight:700}
+.sec{border-top:1.5px solid var(--line);padding:16px 0;display:grid;gap:10px}.sec h3{font-size:19px}
+ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}li{overflow-wrap:anywhere}
+.kv{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.br{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto;gap:10px;align-items:center}.br div{height:10px;border-radius:5px;background:var(--line)}.br div i{display:block;height:100%;border-radius:5px;background:var(--red)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1.5px solid var(--line);font-size:14px;min-width:104px}tr>:first-child{min-width:84px;color:var(--mut)}td.hi{color:var(--red);font-weight:700}
+.stars button{font-size:22px;padding:4px 10px}
+#reviews{max-width:680px;display:grid;gap:14px}
+</style></head><body>
+<claude-header><b>Table finder</b></claude-header>
+
+<section class="cloth" id="hero">
+<svg viewBox="0 0 330 330" aria-hidden="true"><ellipse cx="172" cy="178" rx="146" ry="146" fill="#0003"/><circle cx="165" cy="165" r="146" fill="#fffaf2"/><circle cx="165" cy="165" r="143" fill="none" stroke="#e9d9c6" stroke-width="4"/><circle cx="165" cy="165" r="100" fill="#f6eadb"/><circle cx="165" cy="165" r="97" fill="#fffaf2"/><g fill="none" stroke-linecap="round" stroke-width="11"><path stroke="#d99a2b" d="M95 165c0-85 140-85 140 0s-140 80-140 0"/><path stroke="#f2bd4a" d="M112 172c4-64 104-70 108-6s-96 66-100 6 70-52 74-4-48 40-50 6"/><path stroke="#e5aa38" d="M104 200c44 40 96 34 124-8M108 130c30-40 92-36 116 4"/></g><path fill="#c5281b" d="M122 160c-2-32 26-46 50-38 28 6 44 26 32 50-10 22-30 14-44 22-20 6-36-10-38-34z"/><path fill="#e2513c" d="M134 152c2-20 24-28 40-20 10 6 0 12-12 14s-18 16-28 6z"/><path fill="#3f7d33" d="M164 154c4-30 34-34 48-26-4 22-20 34-48 26z"/><path fill="#5b9c48" d="M162 156c-22-22-10-40 0-46 12 14 14 30 0 46z"/></svg>
+<div class="wrap"><form class="menu" id="form">
+<h1>Where are we eating?</h1>
+<div class="two"><label>Region or city<input id="region" required placeholder="City, town or area" autocomplete="address-level2"></label>
+<label>Cuisine<input id="cuisine" list="cus" placeholder="Any"><datalist id="cus"><option>Italian<option>Japanese<option>Indian<option>Chinese<option>Thai<option>French<option>Mexican<option>Korean<option>Turkish<option>Lebanese<option>Spanish<option>Seafood<option>Steakhouse<option>Vegan<option>Halal</datalist></label></div>
+<label>Look for<select id="mode"><option value="all">All restaurants</option><option value="new">Latest openings</option><option value="delivery">Available for delivery</option><option value="offers">Discounts and offers</option></select></label>
+<fieldset><legend>What matters most to you</legend><div class="row" id="prios"></div></fieldset>
+<label class="ck"><input type="checkbox" id="hideBeen"> Leave out places I've been</label>
+<button class="go" id="search">Search</button>
+</form></div></section>
+
+<main class="wrap">
+<div id="stat" hidden role="status"><span></span><button id="stop">Stop</button></div>
+<section id="places">
+<div class="head"><div><h2 id="ttl"></h2><p class="mut sm" id="sub"></p></div><div class="row"><button id="refresh">Refresh</button><button id="more">Find more</button></div></div>
+<div class="sum" id="sum"></div>
+<div class="tools" id="tools"><div class="two"><label>Search this list<input id="q" type="search" placeholder="Name, dish, area"></label>
+<label>Sort by<select id="sort"><option value="match">Best match</option><option value="hi">Highest rating</option><option value="lo">Lowest rating</option><option value="gap">Biggest rating gap</option><option value="pl">Price, low first</option><option value="ph">Price, high first</option><option value="mich">Michelin stars</option></select></label></div>
+<details id="fd"><summary id="fsum">Filters</summary><div class="filters">
+<label>Meal<select id="fMeal"><option value="">Any</option><option value="dinner">Dinner</option><option value="lunch">Lunch</option><option value="brunch">Brunch</option><option value="breakfast">Breakfast</option></select></label>
+<label>Drinks<select id="fDrink"><option value="">Any</option><option value="wine">Wine</option><option value="cocktails">Cocktails</option><option value="beer">Beer</option><option value="spirits">Sake or spirits</option><option value="coffee">Coffee or tea</option><option value="alcohol-free">Alcohol-free options</option><option value="byo">Bring your own</option></select></label>
+<label>Price<select id="fPrice"><option value="">Any</option><option value="1">Budget</option><option value="2">Up to moderate</option><option value="3">Up to expensive</option><option value="4">Fine dining only</option></select></label>
+<label>Location<select id="fArea"><option value="">Anywhere</option></select></label>
+<label>Lowest rating at least<select id="fMin"><option value="">Any</option><option>3.5</option><option>4</option><option>4.3</option><option>4.5</option></select></label>
+<label>Michelin<select id="fMich"><option value="">Any</option><option value="any">In the guide</option><option value="1">1 star or more</option><option value="2">2 stars or more</option><option value="3">3 stars</option></select></label>
+<label>Delivery<select id="fDel"><option value="">Any</option><option value="yes">Delivers</option><option value="no">Does not deliver</option></select></label>
+<label class="ck"><input type="checkbox" id="fOff"> Has an offer</label>
+<button id="clear">Clear filters</button></div></details></div>
+<div id="list"></div>
+</section>
+<section id="reviews" hidden>
+<h2>Draft a Google review</h2>
+<label>What are you writing?<select id="rKind"><option value="review">A review of a place I visited</option><option value="reply">A reply to a review or message</option></select></label>
+<label>Restaurant<select id="rPlace"></select></label>
+<label id="rStarL">Your rating<select id="rStars"><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select></label>
+<label id="rMsgL" hidden>The review or message you are replying to<textarea id="rMsg"></textarea></label>
+<label><span id="rNoteT"></span><textarea id="rNotes"></textarea></label>
+<label>Tone<select id="rTone"><option>Warm and natural</option><option>Short and direct</option><option>Detailed and helpful</option><option>Polite but critical</option></select></label>
+<button class="go" id="rGo">Write draft</button>
+<label>Draft, edit it as you like<textarea id="rOut" style="min-height:190px"></textarea></label>
+<div class="row"><button id="rCopy">Copy draft</button><button id="rSave">Save draft</button><a class="btn" id="rLink" target="_blank" rel="noopener">Open in Google Maps</a></div>
+<p class="sm mut">Copy the draft, open the place in Google Maps, then tap Write a review and paste. Google only lets a restaurant's owner reply publicly under a review.</p>
+</section>
+</main>
+<div id="cmpbar" hidden><span></span><button data-act="cmpclear">Clear</button><button class="go" data-act="cmpopen">Compare</button></div>
+<nav aria-label="Main"><button data-tab="find">Find</button><button data-tab="saved">Saved</button><button data-tab="been">Been</button><button data-tab="reviews">Reviews</button></nav>
+<dialog id="dlg"></dialog><div id="toast" hidden role="status"></div>
+
+<script>{
+const $=i=>document.getElementById(i),LS='tablefinder1';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const arr=x=>Array.isArray(x)?x.filter(v=>v!=null):[];
+const safe=u=>{try{const x=new URL(u);return x.protocol==='https:'?x.href:''}catch{return''}};
+const str=(x,n=400)=>typeof x==='string'||typeof x==='number'?String(x).trim().slice(0,n):'';
+const norm=s=>str(s).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
+const link=(u,t,c='')=>safe(u)?`<a ${c?`class="${c}"`:''} href="${esc(safe(u))}" target="_blank" rel="noopener">${esc(t)}</a>`:'';
+const PR={price:'Low price',dinner:'Dinner',drinks:'Drinks',near:'Location',michelin:'Michelin',delivery:'Delivery',offers:'Discounts'};
+const PN=['','Budget','Moderate','Expensive','Fine dining'];
+let S={tab:'find',results:[],form:{},prios:[],cmp:[],at:0,what:null};
+let recs={},db=null,uid=null,store='wait',sample=null,canSearch=null,ctl=null,open=null,busy='',held=false,noted=0;
+
+const F=['region','cuisine','mode','hideBeen','q','sort','fMeal','fDrink','fPrice','fMin','fMich','fDel','fOff','rKind','rStars','rMsg','rNotes','rTone','rOut'];
+const val=e=>e.type==='checkbox'?e.checked:e.value;
+const keep=()=>{F.forEach(i=>S.form[i]=val($(i)));S.form.fArea=$('fArea').value;S.form.rPlace=$('rPlace').value;try{localStorage.setItem(LS,JSON.stringify(S))}catch{}};
+const T=$('toast');
+const toast=t=>{const e=T;e.textContent=t;($('dlg').open?$('dlg'):document.body).append(e);e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{e.hidden=true;document.body.append(e)},3200)};
+
+/* ---------- places ---------- */
+const hash=s=>{let h=5381;for(const c of s)h=(h*33^c.codePointAt(0))>>>0;return h.toString(36)};
+const key=r=>{const n=norm(r.name)+'|'+norm(r.city);return (n.replace(/[^a-z0-9]/g,'').slice(0,60)||'p')+'-'+hash(n)};
+function clean(o){
+ const name=str(o?.name,120);if(!name)return null;
+ const n=x=>x==null||x===''||isNaN(+x)?null:+x,d=o.delivery||{},m=o.michelin||{};
+ const r={name,cuisine:str(o.cuisine,80),city:str(o.city,80),area:str(o.area,80),address:str(o.address),
+ price:[1,2,3,4].includes(n(o.price))?n(o.price):null,priceText:str(o.priceText,80),
+ meals:arr(o.meals).map(x=>str(x,20).toLowerCase()),drinks:arr(o.drinks).map(x=>str(x,20).toLowerCase()),drinksNote:str(o.drinksNote),dishes:arr(o.dishes).map(x=>str(x,80)).slice(0,6),
+ summary:str(o.summary,700),phone:str(o.phone,40),email:str(o.email,120),website:safe(o.website),menu:safe(o.menu),reserve:safe(o.reserve),hours:str(o.hours),opened:str(o.opened,60),
+ ratings:arr(o.ratings).map(x=>({source:str(x.source,40),score:n(x.score),outOf:n(x.outOf)||5,count:n(x.count),url:safe(x.url)})).filter(x=>x.source&&x.score>0&&x.score<=x.outOf),
+ social:arr(o.social).map(x=>({platform:str(x.platform,40),handle:str(x.handle,80),followers:str(x.followers,40),url:safe(x.url)})).filter(x=>x.platform),
+ michelin:{stars:[0,1,2,3].includes(n(m.stars))?n(m.stars):null,distinction:str(m.distinction,60),url:safe(m.url)},
+ delivery:{status:['yes','no'].includes(d.status)?d.status:'unknown',services:arr(d.services).map(x=>({name:str(x.name,40),url:safe(x.url)})).filter(x=>x.name),note:str(d.note)},
+ offers:arr(o.offers).map(x=>({text:str(x.text),expires:str(x.expires,60),url:safe(x.url)})).filter(x=>x.text),
+ posts:arr(o.posts).map(x=>({title:str(x.title,160),site:str(x.site,60),url:safe(x.url)})).filter(x=>x.title&&x.url),checked:o.checked||0};
+ r.k=o.k||key(r);return r}
+const has=v=>Array.isArray(v)?v.length>0:v&&typeof v==='object'?Object.values(v).some(x=>x!==''&&x!==null&&x!=='unknown'&&!(Array.isArray(x)&&!x.length)):v!==''&&v!=null;
+function merge(a,b){const r={...a};for(const f in b)if(f!=='k'&&f!=='name'&&f!=='city'&&has(b[f]))r[f]=b[f];
+ const m={};[...a.ratings,...b.ratings].forEach(x=>m[norm(x.source)]=x);r.ratings=Object.values(m);
+ const p={};[...a.posts,...b.posts].forEach(x=>p[x.url]=x);r.posts=Object.values(p).slice(0,10);return r}
+const five=x=>x.score/x.outOf*5;
+const ends=r=>{const s=[...r.ratings].sort((a,b)=>five(a)-five(b));return s.length?[s[0],s.at(-1)]:null};
+const avg=r=>{let a=0,w=0;r.ratings.forEach(x=>{const y=Math.log10((x.count||0)+10);a+=five(x)*y;w+=y});return w?a/w:null};
+function parts(r){const o=[],a=avg(r);if(a!=null)o.push(['Ratings',a*20,3]);
+ const add=(p,v)=>S.prios.includes(p)&&v!=null&&o.push([PR[p],v,1.5]);
+ add('price',r.price?[0,100,75,40,10][r.price]:null);add('dinner',r.meals.length?(r.meals.includes('dinner')?100:0):null);
+ add('drinks',r.drinks.length?Math.min(100,40+r.drinks.length*20):null);
+ const w=norm(S.what?.region);add('near',w&&(r.area||r.address)?((norm(r.area)+norm(r.address)).includes(w)||w.includes(norm(r.area)||'~')?100:50):null);
+ const m=r.michelin;add('michelin',m.stars==null&&!m.distinction?null:m.stars?[0,80,90,100][m.stars]:m.distinction?60:0);
+ add('delivery',{yes:100,no:0}[r.delivery.status]??null);add('offers',r.offers.length?100:0);return o}
+const score=r=>{if(!r.ratings.length)return null;const p=parts(r),w=p.reduce((a,x)=>a+x[2],0);return Math.round(p.reduce((a,x)=>a+x[1]*x[2],0)/w)};
+const maps=r=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([r.name,r.address||[r.area,r.city].filter(Boolean).join(', ')].filter(Boolean).join(', '));
+const place=k=>S.results.find(r=>r.k===k)||recs[k]?.r;
+const mich=r=>{const m=r.michelin;return m.stars?`${m.stars} Michelin star${m.stars>1?'s':''}`:m.distinction?(/michelin/i.test(m.distinction)?m.distinction:'Michelin '+m.distinction):''};
+
+/* ---------- drawing ---------- */
+function scale(r){const e=ends(r);if(!e)return'<p class="sm mut">No published rating found yet.</p>';
+ const x=v=>Math.max(0,Math.min(100,(v-1)/4*100)),[l,h]=e,a=x(five(l)),b=x(five(h));
+ return`<div><div class="scale" role="img" aria-label="Ratings from ${five(l).toFixed(1)} to ${five(h).toFixed(1)} out of 5"><i style="left:${a}%;width:${b-a}%"></i>${r.ratings.map(q=>`<b style="left:${x(five(q))}%" title="${esc(q.source)}"></b>`).join('')}${[1,2,3,4,5].map(n=>`<em style="left:${(n-1)*25}%">${n}</em>`).join('')}</div>
+ <div class="ends">${r.ratings.length>1?`<span>Lowest <strong>${five(l).toFixed(1)}</strong><br>${esc(l.source)}</span><span>Highest <strong>${five(h).toFixed(1)}</strong><br>${esc(h.source)}</span>`:`<span>Only one rating found: <strong>${five(l).toFixed(1)}</strong> ${esc(l.source)}</span>`}</div></div>`}
+const badge=r=>{const s=score(r);return s==null?'<div class="score none">No<br>score</div>':`<div class="score" title="Score out of 100">${s}</div>`};
+const flags=r=>{const c=recs[r.k]||{};return`<button data-act="save" data-k="${r.k}" aria-pressed="${!!c.saved}">${c.saved?'Saved':'Save'}</button><button data-act="been" data-k="${r.k}" aria-pressed="${!!c.been}">${c.been?'Been':'Mark as been'}</button>`};
+const cmpb=r=>`<button data-act="cmp" data-k="${r.k}" aria-pressed="${S.cmp.includes(r.k)}">Compare</button>`;
+const card=r=>`<article><div class="top"><div><h3><button data-act="open" data-k="${r.k}">${esc(r.name)}</button></h3><p class="sm mut">${esc([r.cuisine,r.area||r.city,r.price&&(r.priceText||PN[r.price])].filter(Boolean).join(' · '))}</p></div>${badge(r)}</div>
+${scale(r)}<div class="tags">${mich(r)?`<span class="m">${esc(mich(r))}</span>`:''}<span>${{yes:'Delivers',no:'No delivery',unknown:'Delivery not confirmed'}[r.delivery.status]}</span>${r.offers.length?`<span class="m">${r.offers.length} offer${r.offers.length>1?'s':''}</span>`:''}${r.opened?`<span>Opened ${esc(r.opened)}</span>`:''}</div>
+${r.summary?`<p class="sm">${esc(r.summary)}</p>`:''}
+<div class="acts"><button class="go" data-act="open" data-k="${r.k}">Details</button>${link(r.reserve,'Reserve','btn')}${flags(r)}${cmpb(r)}</div></article>`;
+
+function pool(){return S.tab==='find'?S.results.filter(r=>!($('hideBeen').checked&&recs[r.k]?.been)):Object.entries(recs).filter(([,c])=>c[S.tab]).map(([k,c])=>place(k)||c.r).filter(Boolean)}
+function shown(p){const g=i=>$(i).value,q=norm(g('q'));
+ const f=p.filter(r=>{const e=ends(r),m=r.michelin;
+ return(!q||norm([r.name,r.cuisine,r.area,r.city,r.address,r.summary,...r.dishes].join(' ')).includes(q))&&(!g('fMeal')||r.meals.includes(g('fMeal')))&&(!g('fDrink')||r.drinks.includes(g('fDrink')))
+ &&(!g('fPrice')||(g('fPrice')==='4'?r.price===4:r.price&&r.price<=+g('fPrice')))&&(!g('fArea')||r.area===g('fArea'))&&(!g('fMin')||e&&five(e[0])>=+g('fMin'))
+ &&(!g('fMich')||(g('fMich')==='any'?m.stars||m.distinction:m.stars>=+g('fMich')))&&(!g('fDel')||r.delivery.status===g('fDel'))&&(!$('fOff').checked||r.offers.length)});
+ const E=(r,i)=>{const e=ends(r);return e?five(e[i]):null};
+ const by={match:[score,-1],hi:[r=>E(r,1),-1],lo:[r=>E(r,0),1],gap:[r=>ends(r)&&E(r,1)-E(r,0),-1],pl:[r=>r.price,1],ph:[r=>r.price,-1],mich:[r=>(r.michelin.stars||0)+(r.michelin.distinction?.5:0),-1]}[g('sort')];
+ return f.map(r=>[r,by[0](r)]).sort((a,b)=>a[1]==null?1:b[1]==null?-1:(a[1]-b[1])*by[1]).map(x=>x[0])}
+
+function render(){
+ const t=S.tab,find=t==='find';
+ document.querySelectorAll('nav button').forEach(b=>b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ $('hero').hidden=!find;$('places').hidden=t==='reviews';$('reviews').hidden=t!=='reviews';
+ $('prios').innerHTML=Object.entries(PR).map(([k,v])=>`<button type="button" data-act="prio" data-k="${k}" aria-pressed="${S.prios.includes(k)}">${v}</button>`).join('');
+ $('cmpbar').hidden=!S.cmp.length||t==='reviews';$('cmpbar').firstElementChild.textContent=S.cmp.length===1?'1 chosen, add another':S.cmp.length+' chosen';
+ if(t==='reviews')return reviews();
+ const p=pool(),areas=[...new Set(p.map(r=>r.area).filter(Boolean))].sort(),cur=$('fArea').value;
+ $('fArea').innerHTML='<option value="">Anywhere</option>'+areas.map(a=>`<option>${esc(a)}</option>`).join('');$('fArea').value=areas.includes(cur)?cur:'';
+ const n=['fMeal','fDrink','fPrice','fArea','fMin','fMich','fDel'].filter(i=>$(i).value).length+ +$('fOff').checked;$('fsum').textContent=n?`Filters (${n} on)`:'Filters';
+ const l=shown(p),w=S.what;
+ $('ttl').textContent=find?(w?`${w.cuisine||'Restaurants'} in ${w.region}`:'Your results'):t==='saved'?'Saved for later':"Places you've been";
+ $('sub').textContent=find?(S.at?`${l.length} of ${S.results.length} shown. Searched ${new Date(S.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}`:''):store==='wait'?'Loading your list':store==='slow'?"Your list can't be reached yet. Still trying.":store==='local'?'Kept on this device only':p.length+(p.length===1?' place':' places');
+ $('refresh').hidden=$('more').hidden=!find||!w;$('refresh').disabled=$('more').disabled=!!busy;$('tools').hidden=!p.length;
+ const rated=l.filter(ends),hi=[...rated].sort((a,b)=>avg(b)-avg(a));$('sum').hidden=rated.length<2;
+ if(rated.length>1)$('sum').innerHTML=`<span>Highest rated overall: <strong>${esc(hi[0].name)}</strong> ${avg(hi[0]).toFixed(1)}</span><span>Lowest: <strong>${esc(hi.at(-1).name)}</strong> ${avg(hi.at(-1)).toFixed(1)}</span>`;
+ $('list').innerHTML=l.map(card).join('')||`<div class="empty">${p.length?'<h3>Nothing matches these filters</h3><button data-act="clear">Clear filters</button>':find?(S.results.length?"<h3>You've been to all of these</h3><p>Tap Find more for places you haven't tried.</p>":'<h3>Search a region to fill this list</h3><p>Claude looks up published ratings, Michelin stars, prices, delivery and booking links. A search usually takes a minute or two.</p>'):t==='saved'?'<h3>Nothing saved yet</h3><p>Tap Save on any restaurant to keep it here.</p>':'<h3>No visits yet</h3><p>Tap Mark as been on a restaurant and you can leave it out of later searches.</p>'}</div>`;
+}
+function detail(){
+ const r=place(open);if(!r)return;const a=document.activeElement;if($('dlg').open&&$('dlg').contains(a)&&a.tagName==='TEXTAREA'){held=true;return}
+ if(Date.now()-noted<500){clearTimeout(detail.t);detail.t=setTimeout(()=>open&&detail(),520);return}
+ const c=recs[r.k]||{},copy=(l,v,h)=>`<div class="kv"><span>${l}<br><a href="${h}:${esc(h==='tel'?v.replace(/[^\d+]/g,''):v)}">${esc(v)}</a></span><button data-act="copy" data-v="${esc(v)}">Copy</button></div>`,sr=score(r);
+ $('dlg').innerHTML=`<div class="bar"><span>Restaurant</span><button data-act="close">Close</button></div>
+<div class="top"><div><h2>${esc(r.name)}</h2><p class="mut">${esc([r.cuisine,r.address||r.area||r.city].filter(Boolean).join(' · '))}</p></div>${badge(r)}</div>
+<p style="margin:12px 0">${esc(r.summary)}</p>
+<div class="acts" style="margin-bottom:12px">${link(r.reserve,'Reserve a table','btn go')||link('https://www.google.com/search?q='+encodeURIComponent(`${r.name} ${r.city} book a table`),'Find a booking page','btn go')}${flags(r)}${cmpb(r)}</div>
+<div class="sec"><button data-act="look" data-k="${r.k}" ${busy?'disabled':''}>${busy===r.k?'Checking every source, up to two minutes':r.checked?'Check all sources again':'Check all sources for this place'}</button><p class="sm mut">${r.checked?'Fully checked '+esc(new Date(r.checked).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})):'Looks for more ratings, blog posts, contacts, delivery and current offers.'}</p></div>
+<div class="sec"><h3>Ratings compared</h3>${scale(r)}<ul>${[...r.ratings].sort((a,b)=>five(b)-five(a)).map(x=>`<li class="kv"><span>${link(x.url,x.source)||esc(x.source)}</span><span><strong>${x.score}</strong> of ${x.outOf}${x.count?`, ${x.count.toLocaleString()} reviews`:''}</span></li>`).join('')}</ul></div>
+${sr!=null?`<div class="sec"><h3>How it scored ${sr}</h3>${parts(r).map(([n,v])=>`<div class="br"><span class="sm">${n}</span><div><i style="width:${v}%"></i></div><span class="sm">${Math.round(v)}</span></div>`).join('')}<p class="sm mut">Ratings count double each priority you picked, and sites with more reviews count for more. Anything unconfirmed is left out.</p></div>`:''}
+<div class="sec"><h3>Michelin</h3><p>${esc(mich(r)||(r.michelin.stars===0?'No Michelin stars found.':'Michelin status not confirmed.'))}</p>${link(r.michelin.url,'Open the Michelin Guide page')}</div>
+<div class="sec"><h3>Price, food and drinks</h3><p>${esc([r.price&&PN[r.price],r.priceText].filter(Boolean).join(', ')||'Price not found')}</p>${r.meals.length?`<p>Serves ${esc(r.meals.join(', '))}</p>`:''}${r.dishes.length?`<p>Known for ${esc(r.dishes.join(', '))}</p>`:''}<p>${esc(r.drinksNote||(r.drinks.length?'Drinks: '+r.drinks.join(', '):'Drinks not confirmed'))}</p>${link(r.menu,'See the menu')}</div>
+<div class="sec"><h3>Delivery and offers</h3><p>${{yes:'Available for delivery',no:'Not available for delivery',unknown:'Delivery not confirmed. Call to check.'}[r.delivery.status]}${r.delivery.note?'. '+esc(r.delivery.note):''}</p><div class="row">${r.delivery.services.map(x=>link(x.url,x.name,'btn')||`<span>${esc(x.name)}</span>`).join('')}</div>${r.offers.length?`<ul>${r.offers.map(o=>`<li>${esc(o.text)}${o.expires?` (until ${esc(o.expires)})`:''} ${link(o.url,'See offer')}</li>`).join('')}</ul>`:'<p>No current discounts found.</p>'}</div>
+<div class="sec"><h3>Contact</h3>${r.phone?copy('Phone',r.phone,'tel'):'<p>Phone not found</p>'}${r.email?copy('Email',r.email,'mailto'):'<p>Email not found</p>'}${r.hours?`<p>${esc(r.hours)}</p>`:''}<div class="row">${link(r.website,'Website','btn')}${link(maps(r),'Google Maps','btn')}</div></div>
+<div class="sec"><h3>Social media and blog posts</h3><ul>${r.social.map(x=>`<li>${link(x.url,x.platform)||esc(x.platform)} ${esc([x.handle,x.followers&&x.followers+' followers'].filter(Boolean).join(', '))}</li>`).join('')}${r.posts.map(x=>`<li>${link(x.url,x.title)}${x.site?`<br><span class="sm mut">${esc(x.site)}</span>`:''}</li>`).join('')}</ul>${r.social.length+r.posts.length?'':'<p>None found yet. Try checking all sources.</p>'}</div>
+<div class="sec"><h3>Your notes</h3><label>What you ate, what to remember<textarea id="note">${esc(c.notes||'')}</textarea></label><button data-act="review" data-k="${r.k}">Write a Google review</button></div>`;
+ if(!T.hidden)$('dlg').append(T);if(!$('dlg').open)$('dlg').showModal()}
+function compare(){const R=S.cmp.map(place).filter(Boolean),best=(f,d=1)=>{const v=R.map(f),u=v.filter(x=>x!=null);if(new Set(u).size<2)return()=>'';const m=d>0?Math.max(...u):Math.min(...u);return r=>f(r)===m?' class="hi"':''};
+ const lo=r=>ends(r)&&five(ends(r)[0]),hi=r=>ends(r)&&five(ends(r)[1]),no='Not found';
+ const rows=[['Score',r=>score(r)??no,best(score)],['Lowest rating',r=>lo(r)?lo(r).toFixed(1)+' '+ends(r)[0].source:no,best(lo)],['Highest rating',r=>hi(r)?hi(r).toFixed(1)+' '+ends(r)[1].source:no,best(hi)],['Price',r=>r.priceText||PN[r.price]||no,best(r=>r.price,-1)],['Michelin',r=>mich(r)||(r.michelin.stars===0?'No stars':'Not confirmed'),best(r=>r.michelin.stars)],['Location',r=>r.area||r.city||no],['Meals',r=>r.meals.join(', ')||no],['Drinks',r=>r.drinks.join(', ')||no],['Delivery',r=>({yes:'Yes',no:'No',unknown:'Not confirmed'})[r.delivery.status]],['Offers',r=>r.offers.map(o=>o.text).join('; ')||'None found'],['Phone',r=>r.phone||no]];
+ open=null;$('dlg').innerHTML=`<div class="bar"><span>Compare</span><button data-act="close">Close</button></div><p class="sm mut" style="margin-bottom:8px">Red marks the best in each row.</p><div class="scroll"><table><tr><td></td>${R.map(r=>`<th scope="col">${esc(r.name)}</th>`).join('')}</tr>${rows.map(([n,f,b])=>`<tr><td>${n}</td>${R.map(r=>`<td${b?b(r):''}>${esc(f(r))}</td>`).join('')}</tr>`).join('')}<tr><td>Book</td>${R.map(r=>`<td>${link(r.reserve,'Reserve')||link(maps(r),'Google Maps')}</td>`).join('')}</tr></table></div>`;if(!$('dlg').open)$('dlg').showModal()}
+
+/* ---------- asking Claude ---------- */
+const SHAPE=`{"name":"","cuisine":"","city":"main city or town only","area":"neighbourhood","address":"","price":1-4,"priceText":"typical cost per person in local currency","meals":["breakfast","brunch","lunch","dinner"],"drinks":["wine","cocktails","beer","spirits","coffee","alcohol-free","byo"],"drinksNote":"","dishes":[""],"summary":"two sentences: what reviewers praise and what they complain about","phone":"with country code","email":"","website":"","menu":"","reserve":"direct booking page","hours":"","opened":"month and year, only if opened in the last 18 months","ratings":[{"source":"Google","score":4.5,"outOf":5,"count":1200,"url":"page where you saw it"}],"social":[{"platform":"Instagram","handle":"","followers":"","url":""}],"michelin":{"stars":0-3 or null,"distinction":"Bib Gourmand, Selected or Green Star","url":""},"delivery":{"status":"yes|no|unknown","services":[{"name":"","url":""}],"note":""},"offers":[{"text":"","expires":"","url":""}],"posts":[{"title":"","site":"","url":""}]}`;
+const RULES=`Accuracy rules: report only what your web search results show. Never guess or fill in from memory a rating, review count, phone, email, Michelin status, offer or URL; use null, "" or [] when not found. Every URL must be one that appeared in search results. Collect ratings from as many separate sources as you can: Google, Tripadvisor, Yelp, OpenTable, TheFork, Facebook, Zomato and newspaper critics. michelin.stars is 0 only if you confirmed there are none. delivery.status is "unknown" unless confirmed. Offers must be current. Skip permanently closed places. Today is ${new Date().toDateString()}.`;
+function objects(t){const out=[];let d=0,s=-1,q=false,e=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(e)e=false;else if(c==='\\')e=true;else if(c==='"')q=false;continue}if(c==='"'&&d)q=true;else if(c==='{'){if(!d++)s=i}else if(c==='}'&&d&&!--d){try{out.push(JSON.parse(t.slice(s,i+1)))}catch{}}}return out}
+const why=e=>({not_granted:"Claude isn't allowed for this page yet. Reload it and choose Allow to search.",sampling_disabled:'Claude is not available on this account.',rate_limited:e.reason==='usage_limit'?"You've reached your Claude usage limit. Try again once it resets.":'Too many searches at once. Wait a minute, then try again.',session_expired:'Sign in to Claude again, then retry.',web_search_unavailable:'Web search is turned off for this account, so live results are unavailable.',refused:"Claude couldn't answer that. Try different wording."}[e.code]||'The search was interrupted. Try again.');
+const stat=(t,stop)=>{$('stat').hidden=!t;$('stat').firstElementChild.textContent=t||'';$('stop').hidden=!stop};
+function ready(search){if(!sample){toast(sample===null&&canSearch===null?'Still connecting to Claude. Try again in a moment.':'Open this page in the Claude app to use Claude.');return false}if(search&&!canSearch){toast('Web search is not available here, so live results are off.');return false}return true}
+async function run(kind){
+ if(busy||!ready(true))return;
+ const w=kind==='new'?{region:$('region').value.trim(),cuisine:$('cuisine').value.trim(),mode:$('mode').value}:S.what;if(!w?.region)return $('region').focus();
+ busy='search';ctl=new AbortController();const old=kind==='more'?S.results:[];render();$('search').disabled=true;
+ stat('Claude is searching the web. The first places usually appear within a minute or two.',true);$('stat').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+ const ask={all:'a varied set of restaurants, from budget to high end, including Michelin-listed ones if any exist',new:'restaurants that opened in the last 18 months, newest first',delivery:'restaurants that currently deliver, naming the delivery services',offers:'restaurants with a current discount, set menu deal or offer'}[w.mode]||'restaurants';
+ const p=`Search the web and find 8 real restaurants.\nRegion: ${JSON.stringify(w.region)}\nCuisine: ${JSON.stringify(w.cuisine||'any')}\nWanted: ${ask}.${S.prios.length?`\nThe person cares most about: ${S.prios.map(x=>PR[x]).join(', ')}.`:''}${old.length?`\nDo not repeat: ${old.slice(-60).map(r=>r.name).join('; ')}`:''}\n\n${RULES}\n\nReply with one JSON object per restaurant, each on its own line, with no other text. Write each line as soon as that restaurant is ready. Shape:\n${SHAPE}`;
+ let count=0;const eat=t=>{const m=new Map(old.map(r=>[r.k,r]));let n=0;for(const o of objects(t)){const r=clean(o);if(r&&!m.has(r.k)){m.set(r.k,r);n++}}if(n>count){count=n;S.results=[...m.values()];S.what=w;S.at=Date.now();render();keep();stat(`${n} found so far, still searching.`,true)}};
+ try{const{text}=await sample(p,{webSearch:true,signal:ctl.signal,cache:false,onText:({text})=>eat(text)});eat(text);stat(count?'':'No restaurants came back. Try a larger area or another cuisine.')}
+ catch(e){if(e.text)eat(e.text);stat(e.code==='cancelled'?'':why(e)+(count?' The places found so far are below.':''))}
+ busy='';$('search').disabled=false;render();if(open)detail()}
+async function look(k){
+ const r=place(k);if(!r||busy||!ready(true))return;busy=k;ctl=new AbortController();detail();render();
+ try{const{text}=await sample(`Search the web thoroughly for this one restaurant: ${JSON.stringify({name:r.name,address:r.address,area:r.area,city:r.city})}.\nFind every published rating, its Michelin Guide status, phone, email, direct booking page, menu, delivery services, current offers, social accounts, and up to 6 blog posts or press reviews specifically about it.\n\n${RULES}\n\nReply with only one JSON object in this shape:\n${SHAPE}`,{webSearch:true,signal:ctl.signal,cache:false});
+ const o=clean({name:r.name,...objects(text).filter(x=>x.name).at(-1)});if(!objects(text).length)throw{code:'x'};
+ const m=merge(place(k)||r,o);m.checked=Date.now();S.results=S.results.map(x=>x.k===k?m:x);if(recs[k])put(k,{r:m});keep();toast('Updated '+r.name)}
+ catch(e){if(e.code!=='cancelled')toast(why(e))}
+ busy='';render();if(open===k)detail()}
+
+/* ---------- lists ---------- */
+const chain={};
+function put(k,ch){
+ if(store==='wait'||store==='slow'){toast('Your lists are still loading. Try again in a moment.');return false}
+ const c={saved:false,been:false,notes:'',...recs[k],...ch};c.r=c.r||place(k);if(!c.r)return false;c.at=Date.now();
+ recs={...recs,[k]:c};
+ if(store==='local'){try{localStorage.setItem(LS+'r',JSON.stringify(recs))}catch{toast("This browser couldn't save that.")}}
+ else{const body=JSON.parse(JSON.stringify(c));chain[k]=(chain[k]||Promise.resolve()).then(()=>db.collection('data/users/'+uid).doc(k).set(body)).catch(()=>toast("That didn't save. Check your connection and try again."))}
+ return true}
+async function lists(){
+ const local=()=>{store='local';try{recs=JSON.parse(localStorage.getItem(LS+'r'))||{}}catch{}render()};
+ const [d,u]=await Promise.all([window.claude?.use('db'),window.claude?.use('user')]).catch(()=>[]);uid=d&&u?await u.id().catch(()=>null):null;if(!uid)return local();db=d;
+ const tm=setTimeout(()=>{store='slow';render()},10000);
+ db.collection('data/users/'+uid).onSnapshot(s=>{const n={};s.docs.forEach(x=>{const v=x.data(),r=clean(v?.r);if(r){r.k=x.id;n[x.id]={...v,r}}});recs=n;if(!s.metadata.fromCache){clearTimeout(tm);store='db'}render();if(open)detail()},()=>{clearTimeout(tm);store='slow';render();toast("Your lists can't be reached. Reopen the page to try again.")})}
+
+/* ---------- reviews ---------- */
+function reviews(){
+ const m={};Object.entries(recs).filter(([,c])=>c.been).forEach(([k,c])=>m[k]=c.r);Object.entries(recs).forEach(([k,c])=>m[k]=m[k]||c.r);S.results.forEach(r=>m[r.k]=m[r.k]||r);
+ const cur=$('rPlace').value||S.form.rPlace||'';$('rPlace').innerHTML='<option value="">Choose a restaurant</option>'+Object.entries(m).map(([k,r])=>`<option value="${esc(k)}">${esc(r.name)}${recs[k]?.been?' (been)':''}${recs[k]?.draft?' (draft saved)':''}</option>`).join('');$('rPlace').value=m[cur]?cur:'';rui()}
+function rui(){const rep=$('rKind').value==='reply',r=place($('rPlace').value);$('rStarL').hidden=rep;$('rMsgL').hidden=!rep;$('rNoteT').textContent=rep?'What you want to say':'What happened: food, service, atmosphere';$('rLink').hidden=!r;if(r)$('rLink').href=maps(r)}
+const loadDraft=()=>{const c=recs[$('rPlace').value];$('rNotes').value=c?.notes||'';$('rOut').value=c?.draft||''};
+async function write(){
+ const r=place($('rPlace').value),rep=$('rKind').value==='reply';if(!r)return toast('Choose a restaurant first.');if(rep&&!$('rMsg').value.trim())return toast('Paste the message you are replying to.');if(!$('rNotes').value.trim())return toast('Add a few words about your experience first.');if(!ready())return;
+ const b=$('rGo'),was=$('rOut').value;b.disabled=true;b.textContent='Writing';
+ try{const{text}=await sample(`${rep?`Draft a reply to the message below, about the restaurant ${JSON.stringify(r.name)}.\nMessage:\n${$('rMsg').value.slice(0,5000)}`:`Draft a first-person Google review of ${JSON.stringify(r.name)}, rated ${$('rStars').value} out of 5.`}\n\nThe writer's own notes:\n${$('rNotes').value.slice(0,5000)}\n\nTone: ${$('rTone').value}. Use only facts in the notes; never invent dishes, staff, prices or events. If the notes are thin, keep it short. Match the language of the notes. No hashtags, no headings. Reply with only the draft.`,{cache:false,onText:({text})=>{$('rOut').value=text}});$('rOut').value=text}
+ catch(e){$('rOut').value=e.text||was;toast(why(e).replace('search was','draft was'))}
+ b.disabled=false;b.textContent='Write another draft';keep()}
+
+/* ---------- events ---------- */
+const copy=async t=>{try{await navigator.clipboard.writeText(t);toast('Copied')}catch{toast('Press and hold the text to copy it.')}};
+const clear=()=>{['q','fMeal','fDrink','fPrice','fArea','fMin','fMich','fDel'].forEach(i=>$(i).value='');$('fOff').checked=false;render();keep()};
+const go=t=>{S.tab=t;render();keep();scrollTo(0,0)};
+const acts={open:k=>{open=k;detail();$('dlg').scrollTop=0},close:()=>$('dlg').close(),look,clear,
+ save:k=>{const on=!recs[k]?.saved;if(put(k,{saved:on}))toast(on?'Saved for later':'Removed from saved')},been:k=>{const on=!recs[k]?.been;if(put(k,{been:on}))toast(on?'Marked as been':'No longer marked as been')},
+ cmp:k=>{if(S.cmp.includes(k))S.cmp=S.cmp.filter(x=>x!==k);else if(S.cmp.length>2)toast('Compare up to three at a time.');else S.cmp.push(k)},cmpclear:()=>{S.cmp=[]},cmpopen:()=>{S.cmp=S.cmp.filter(place);S.cmp.length<2?toast('Choose at least two to compare.'):compare()},
+ prio:k=>{S.prios=S.prios.includes(k)?S.prios.filter(x=>x!==k):[...S.prios,k]},review:k=>{$('dlg').close();S.form.rPlace=k;go('reviews');$('rPlace').value=k;$('rKind').value='review';loadDraft();rui()}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-tab]');if(!b)return;if(b.dataset.tab)return go(b.dataset.tab);const a=b.dataset.act,k=b.dataset.k;if(a==='copy')return copy(b.dataset.v);acts[a](k);
+ if(['save','been','cmp','cmpclear','prio'].includes(a)){render();if(open&&$('dlg').open)detail();document.querySelector(`${$('dlg').open?'#dlg ':''}[data-act="${a}"][data-k="${k}"]`)?.focus({preventScroll:true});keep()}});
+$('dlg').addEventListener('close',()=>{document.body.append(T);open=null;held=false});
+$('dlg').addEventListener('focusout',e=>{if(e.target.id==='note'&&held){held=false;setTimeout(()=>open&&detail(),250)}});
+$('dlg').addEventListener('change',e=>{if(e.target.id==='note'&&open){noted=Date.now();put(open,{notes:e.target.value})}});
+$('form').addEventListener('submit',e=>{e.preventDefault();run('new')});
+$('refresh').onclick=()=>run('refresh');$('more').onclick=()=>run('more');$('stop').onclick=()=>ctl?.abort();$('clear').onclick=clear;
+$('rGo').onclick=write;$('rCopy').onclick=()=>$('rOut').value?copy($('rOut').value):toast('There is no draft to copy yet.');
+$('rSave').onclick=()=>{const k=$('rPlace').value;if(!k)return toast('Choose a restaurant first.');if(put(k,{draft:$('rOut').value,notes:$('rNotes').value})){toast('Draft saved');reviews()}};
+$('rPlace').onchange=()=>{loadDraft();rui();keep()};$('rKind').onchange=()=>{rui();keep()};
+document.addEventListener('input',e=>{if(!e.target.id||e.target.id==='note')return;if(e.target.closest('#tools')||e.target.id==='hideBeen')render();clearTimeout(keep.t);keep.t=setTimeout(keep,300)});
+
+/* ---------- start ---------- */
+const start=d=>{let o=d&&d.tab?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(LS))}catch{}
+ if(o){S={...S,...o,form:o.form||{}};S.results=arr(S.results).map(clean).filter(Boolean);F.forEach(i=>{const v=S.form[i];if(v!==undefined&&v!==''||v===false)$(i).type==='checkbox'?$(i).checked=v:$(i).value=v})}
+ render();if(S.form.fArea){$('fArea').value=S.form.fArea;if($('fArea').selectedIndex<0)$('fArea').value='';render()}lists();
+ (async()=>{const s=await window.claude?.use('sample');sample=s||false;canSearch=s?!!(await s.limits().catch(()=>null))?.webSearch:false;
+ if(!s)stat('Open this page in the Claude app, signed in, to search. Your lists still show here.');else if(!canSearch)stat('Web search is not available on this account or app version, so live results are off.')})().catch(()=>{sample=false;canSearch=false})};
+window.claude?.hot?.snapshot?.(()=>{keep();return S});
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}</script></body></html>
