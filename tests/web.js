@@ -1,23 +1,33 @@
-// Website mode: no Claude, all outside services mocked.
-const {chromium}=require('playwright'),path=require('path'),assert=require('assert');
-(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844}});p.setDefaultTimeout(4000);
-const errs=[];p.on('pageerror',e=>errs.push(e.message));let gbody,oq,fail=false,down=false;const H={'access-control-allow-origin':'*','access-control-allow-headers':'*'};
-await p.route(/^https:/,r=>r.abort());
-await p.route(/nominatim/,r=>r.fulfill({headers:H,json:r.request().url().includes('extratags')?(r.request().url().includes('exclude')?[]:[{place_id:1,osm_type:'node',osm_id:900,type:'restaurant',name:'Backup Bistro',extratags:{cuisine:'italian'}},{place_id:2,osm_type:'node',osm_id:901,type:'restaurant',name:'Sushi Bar',extratags:{cuisine:'japanese'}}]):[{lat:'1',lon:'2',name:'Testville'}]}));
-await p.route(/overpass/,r=>{if(down)return r.abort();oq=new URLSearchParams(r.request().postData()).get('data');r.fulfill({headers:H,json:{elements:Array.from({length:30},(_,i)=>({type:'node',id:i+1,tags:{name:'Osm '+i,cuisine:'italian',phone:'+1 555 0100',delivery:i%2?'yes':'no'}}))}})});
-await p.route(/places\.googleapis/,r=>{if(r.request().method()==='OPTIONS')return r.fulfill({headers:H});if(fail)return r.fulfill({status:403,headers:H,json:{}});gbody=r.request().postDataJSON();r.fulfill({headers:H,json:{places:[{id:'ab_1',displayName:{text:'Goo One'},rating:4.6,userRatingCount:900,priceLevel:'PRICE_LEVEL_MODERATE',servesDinner:true,servesWine:true,delivery:true,websiteUri:'https://example.com'},{id:'ab_2',displayName:{text:'Goo Two'},rating:3.8,userRatingCount:20,delivery:false}]}})});
-await p.goto(require('url').pathToFileURL(path.join(__dirname,'..','index.html')).href);
-const n=()=>p.locator('article').count();
-await p.fill('#region','Testville');await p.fill('#cuisine','Italian');await p.click('#search');await p.waitForSelector('article');
-assert.equal(await n(),20);assert(oq.includes('"italian"'));await p.click('#more');await p.waitForFunction(()=>document.querySelectorAll('article').length===30);
-await p.click('article [data-act=been] >> nth=0');await p.check('#hideBeen');assert.equal(await n(),29);await p.uncheck('#hideBeen');
-await p.click('article h3 button >> nth=0');if(process.env.SHOT)await p.screenshot({path:process.env.SHOT+'1.png'});assert.equal(await p.locator('#dlg a:has-text("Tripadvisor")').count(),1);await p.click('[data-act=close]');
-down=true;await p.click('#search');await p.waitForSelector('text=Backup Bistro');assert.equal(await n(),1);
-await p.click('#ksum');await p.fill('#gkey','test');await p.click('#kset');await p.click('#search');await p.waitForSelector('text=Goo One');
-assert.equal(await n(),2);assert(gbody.textQuery.includes('Italian restaurants in Testville'));assert.equal(await p.locator('.score').first().innerText(),'92');
-assert(!(await p.evaluate(()=>localStorage.tablefinder1)).includes('"test"'));
-await p.click('article [data-act=been] >> nth=0');await p.reload();await p.click('[data-tab=been]');assert.equal(await n(),2);
-await p.click('[data-tab=reviews]');await p.selectOption('#rPlace',{index:1});await p.fill('#rNotes','lovely pasta');await p.click('#rGo');assert((await p.inputValue('#rOut')).includes('Lovely pasta.'));
-await p.click('[data-tab=find]');fail=true;await p.click('#search');await p.waitForSelector('text=did not accept the key');assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390);
-if(process.env.SHOT){await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:process.env.SHOT+'2.png'})}
-assert.deepEqual(errs,[]);console.log('web ok');await b.close()})().catch(e=>{console.error(e);process.exit(1)});
+// Website: every outside service is mocked. node tests/web.js
+const {chromium}=require('playwright'),path=require('path'),assert=require('assert'),fs=require('fs'),http=require('http');
+const root=path.join(__dirname,'..'),types={html:'text/html',js:'text/javascript',css:'text/css',jpg:'image/jpeg',png:'image/png'};
+const srv=http.createServer((q,r)=>{let p=path.join(root,decodeURIComponent(q.url.split('?')[0]));if(p.endsWith(path.sep))p+='index.html';fs.readFile(p,(e,d)=>{r.writeHead(e?404:200,{'content-type':types[p.split('.').pop()]||'text/plain'});r.end(d)})});
+const H={'access-control-allow-origin':'*','access-control-allow-headers':'*'},shot=process.env.SHOT;
+const g=(id,name,rating,lat,o={})=>({id,displayName:{text:name},rating,userRatingCount:500,location:{latitude:lat,longitude:-2.24},primaryTypeDisplayName:{text:'Italian restaurant'},priceLevel:'PRICE_LEVEL_MODERATE',photos:[{name:`places/${id}/photos/a1`,authorAttributions:[{displayName:'<b>Ann</b>'}]},{name:`places/${id}/photos/a2`}],...o});
+async function page(b,o={}){const c=await b.newContext({viewport:{width:390,height:844},...o}),p=await c.newPage();p.setDefaultTimeout(5000);p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));p.st={down:false,denied:false,nb:0};
+ await p.route(/^https:/,r=>r.abort());
+ await p.route(/nominatim/,r=>{const u=r.request().url();r.fulfill({headers:H,json:u.includes('bounded')?(++p.st.nb===1?[]:u.includes('exclude')?[]:[{place_id:1,osm_type:'node',osm_id:900,type:'restaurant',name:'Backup Bistro',lat:'53.481',lon:'-2.241',extratags:{cuisine:'italian',phone:'+44 555 0100',email:'hi@example.com'}},{place_id:2,osm_type:'node',osm_id:901,type:'restaurant',name:'Sushi Bar',lat:'53.48',lon:'-2.24',extratags:{cuisine:'japanese'}}]):[{lat:'53.48',lon:'-2.24',name:'Testville'}]})});
+ await p.route(/overpass/,r=>{p.st.oq=new URLSearchParams(r.request().postData()).get('data');if(p.st.down)return r.abort();r.fulfill({headers:H,json:{elements:Array.from({length:30},(_,i)=>({type:'node',id:i+1,lat:53.48+i*.001,lon:-2.24,tags:{name:i?'Osm '+i:'Osm <img src=x onerror=boom()>',cuisine:'italian',delivery:i%2?'yes':'no',website:'http://example.com'}}))}})});
+ await p.route(/places\.googleapis.*searchText/,r=>{if(r.request().method()==='OPTIONS')return r.fulfill({headers:H});if(p.st.denied)return r.fulfill({status:403,headers:H,json:{}});p.st.gb=r.request().postDataJSON();r.fulfill({headers:H,json:{places:[g('aa','Goo One',4.6,53.49,{reservable:true,currentOpeningHours:{openNow:true},servesDinner:true,reviews:[{rating:5,text:{text:'Lovely'}},{rating:2,text:{text:'Slow'}}]}),g('bb','Goo Two',3.8,53.481,{priceLevel:'PRICE_LEVEL_INEXPENSIVE',currentOpeningHours:{openNow:false}})]}})});
+ await p.goto(`http://localhost:${srv.address().port}/`);p.n=()=>p.locator('#list article').count();p.end=async()=>{assert.deepEqual(p.errs,[]);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),p.viewportSize().width,'sideways scroll');await c.close()};return p}
+const T={
+ async free(b){const p=await page(b);if(shot)await p.screenshot({path:shot+'home.png'});
+  await p.fill('#where','Testville');await p.fill('#food','Italian');await p.click('#search');await p.waitForSelector('#list article');
+  assert.equal(await p.n(),20);assert(p.st.oq.includes('italian'));assert.equal(await p.locator('#list article img[src="x"]').count(),0);assert(p.url().includes('where=Testville'));
+  await p.click('#more');assert.equal(await p.n(),30);await p.click('#chips [data-k=delivery]');assert.equal(await p.n(),15);await p.click('#chips [data-k=delivery]');
+  await p.click('#tabs [data-k=near]');assert((await p.locator('#list h3').first().innerText()).startsWith('Osm <img'));
+  await p.click('#list .heart >> nth=0');await p.click('#list .heart >> nth=1');await p.click('#toggle');assert(await p.locator('#map').isVisible());assert.equal(await p.locator('.pin').count(),30);
+  await p.locator('.pin').first().dispatchEvent('click');await p.waitForSelector('#peek article');await p.click('#toggle');
+  await p.click('#listbtn');assert.equal(await p.n(),2);await p.click('[data-act=compare]');assert.equal(await p.locator('#dlg th').count(),2);await p.click('[data-act=close]');
+  await p.reload();await p.waitForSelector('#list article');await p.click('#listbtn');assert.equal(await p.n(),2);await p.end()},
+ async backup(b){const p=await page(b,{geolocation:{latitude:53.48,longitude:-2.24},permissions:['geolocation']});p.st.down=true;await p.fill('#food','Italian');await p.click('#near');await p.waitForSelector('text=Backup Bistro');await p.waitForFunction(()=>!busy);assert.equal(await p.n(),1);assert((await p.locator('#list').innerText()).includes('min walk'));
+  await p.click('#list [data-act=book]');await p.selectOption('#bppl','4');const m=await p.locator('#opts a[href^=mailto]').getAttribute('href');assert(m.includes('hi@example.com')&&decodeURIComponent(m).includes('4 people'));assert((await p.locator('#opts a[href*=opentable]').getAttribute('href')).includes('covers=4'));
+  if(shot)await p.screenshot({path:shot+'book.png'});await p.goBack();await p.waitForFunction(()=>!dlg.open);
+  await p.click('#list h3 button');await p.fill('#note','great pasta');await p.click('[data-act=been]');await p.click('[data-act=review]');await p.click('[data-act=draft]');assert((await p.inputValue('#ro')).includes('Great pasta.'));await p.click('[data-act=close]');await p.waitForFunction(()=>!dlg.open);
+  await p.click('#chips [data-act=filters], #listbtn');await p.end()},
+ async google(b){const p=await page(b);await p.click('#keybtn');await p.fill('#gkey','test');await p.click('#kf .go');await p.waitForFunction(()=>!dlg.open);await p.fill('#where','Testville');await p.click('#search');await p.waitForSelector('text=Goo One');
+  assert(p.st.gb.locationRestriction);assert.equal(await p.locator('#tabs button').count(),4);await p.click('#tabs [data-k=cheap]');assert.equal(await p.locator('#list h3 button').first().innerText(),'Goo Two');
+  await p.click('#chips [data-k=open]');assert.equal(await p.n(),1);assert((await p.locator('#list .ph img').first().getAttribute('src')).includes('places/aa/photos/a1/media'));
+  await p.click('#list h3 button');assert((await p.locator('#dlg').innerText()).includes('Slow'));await p.click('#dlg .heart');await p.click('[data-act=close]');await p.waitForFunction(()=>!dlg.open);
+  assert(!(await p.evaluate(()=>localStorage.tablefinder1r+localStorage.tablefinder2)).includes('key='));p.st.denied=true;await p.click('#pill');await p.click('#search');await p.waitForSelector('text=did not accept your key');await p.end()}};
+(async()=>{await new Promise(r=>srv.listen(0,r));const b=await chromium.launch();const R=await Promise.allSettled(Object.entries(T).map(async([n,f])=>{await f(b);console.log('ok',n)}));await b.close();srv.close();R.forEach((r,i)=>{if(r.reason){process.exitCode=1;console.error('FAIL',Object.keys(T)[i],r.reason.message.slice(0,600),(r.reason.stack.match(/web\.js:\d+:\d+/g)||[]).join(' '))}})})();

@@ -5,7 +5,7 @@ const docs={};let cb;const fire=()=>cb({docs:Object.entries(docs).map(([id,v])=>
 const s=async(q,o)=>{window.lastQ=q;if(!o.webSearch){return{text:'Great pasta.'}}const t='Searching...\n'+(q.includes('this one')?mk('Alpha',4.6,9,{email:'new@example.com'}):mk('Alpha',4.6,7)+'\n'+mk('Beta Trattoria',3.9,8,{price:4,michelin:{stars:null},delivery:{status:'no'},offers:[],area:'Harbour'})+'\n'+mk('Gamma',4.2,8.8));o.onText?.({text:t.slice(0,900)});await new Promise(r=>setTimeout(r,50));return{text:t}};s.limits=async()=>({webSearch:{maxSearches:5}});
 window.docs=docs;window.claude={use:async n=>({sample:s,user:{id:async()=>'u1'},db:{collection:()=>({onSnapshot:c=>{cb=c;setTimeout(fire,20)},doc:k=>({set:async v=>{docs[k]=v;fire()}})})}})[n]||null}});
 const os=require('os'),path=require('path'),fs=require('fs');const D=fs.mkdtempSync(path.join(os.tmpdir(),'tablefinder-'))+path.sep;
-await p.goto(require('url').pathToFileURL(path.join(__dirname,'..','index.html')).href);await p.waitForTimeout(500);await p.screenshot({path:D+'1.png'});
+await p.goto(require('url').pathToFileURL(path.join(__dirname,'..','claude','index.html')).href);await p.waitForTimeout(500);await p.screenshot({path:D+'1.png'});
 await p.fill('#region','Testville');await p.click('#search');await p.waitForTimeout(400);
 console.log('cards',await p.locator('article').count(),'stat hidden',await p.locator('#stat').isHidden());
 await p.locator('article').first().scrollIntoViewIfNeeded();await p.screenshot({path:D+'2.png'});
