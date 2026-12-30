@@ -10,35 +10,33 @@
 </head><body>
 <header id="top"><div class="in">
 <button class="brand" data-act="home">Table finder</button>
-<button id="pill" data-act="edit" hidden><strong></strong><span></span></button>
-<button id="listbtn" data-act="shortlist">Shortlist <b></b></button>
+<button id="pill" data-act="home" hidden><strong></strong><span>Change</span></button>
+<button id="listbtn" data-act="shortlist">Saved <b data-n></b></button>
 </div></header>
 
 <section id="hero"><div class="in">
 <form id="form">
-<h1>Find a table near you</h1>
-<div class="f where"><label for="where">Where</label><input id="where" placeholder="City, area or postcode" autocomplete="address-level2" enterkeyhint="search"><button type="button" id="near" data-act="near">Near me</button></div>
-<div class="f"><label for="food">Food</label><input id="food" list="foods" placeholder="Any" autocomplete="off"><datalist id="foods"></datalist></div>
-<div class="f"><label for="date">Date</label><input id="date" type="date"></div>
-<div class="f"><label for="time">Time</label><input id="time" type="time" step="900"></div>
-<div class="f"><label for="ppl">People</label><select id="ppl"></select></div>
+<h1>Find a restaurant</h1>
+<div class="f where"><label for="where">Where are you eating?</label><input id="where" placeholder="City, area or postcode" autocomplete="address-level2" enterkeyhint="search"><button type="button" id="near" data-act="near">Near me</button></div>
+<div class="f"><label for="food">What food? (optional)</label><input id="food" list="foods" placeholder="Any food" autocomplete="off"><datalist id="foods"></datalist></div>
 <button class="go" id="search">Search</button>
+<p id="how">Search, save the ones you like, then compare them side by side and book.</p>
 </form></div></section>
 
-<section id="ideas" class="in"><h2>What do you fancy?</h2><div id="tiles"></div></section>
+<section id="ideas" class="in"><h2>Or pick a food</h2><div id="tiles"></div></section>
 
 <main id="results" hidden>
 <div id="left">
 <h2 id="ttl" tabindex="-1"></h2>
-<div id="tabs" role="group" aria-label="Sort results"></div>
-<div id="chips"></div>
+<div id="ctl"></div>
 <p id="msg" role="status" hidden></p>
 <div id="list"></div>
 <div id="foot"><button id="more" data-act="more">Show more</button></div>
 </div>
 <div id="mapbox"><div id="map" aria-label="Map of restaurants"></div><button id="area" data-act="area" hidden>Search this area</button><div id="peek"></div></div>
-<button id="toggle" data-act="toggle">Map</button>
 </main>
+<div id="tray" hidden><span></span><button class="go" data-act="shortlist">Compare</button></div>
+<nav id="nav" aria-label="Main" hidden><button data-act="list">List</button><button data-act="map">Map</button><button data-act="shortlist">Saved <b data-n></b></button></nav>
 
 <footer class="in"><p>Restaurant and map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. <span id="gcredit" hidden>Ratings and restaurant photos from Google Maps.</span> Dish photos from Wikimedia Commons, <a href="CREDITS.md" target="_blank" rel="noopener">see credits</a>.</p><button data-act="key" id="keybtn">Turn on Google ratings and photos</button></footer>
 <dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
